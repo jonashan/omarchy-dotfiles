@@ -1,6 +1,6 @@
 ---
 name: review
-description: Multi-angle code review — fans out parallel agents over the current branch (or a PR) for correctness & code patterns, data layer, accessibility (WCAG AA), security, and persona fit (driving the app in a browser as each affected user type), verifies every finding adversarially, then reports one deduped ranked list. Use when the user says "review this", "review the branch", "review this PR", "code review", or runs /review. Operates on the current branch by default, or a PR passed as a URL or number.
+description: Multi-angle code review — fans out parallel agents over the current branch (or a PR) for correctness & code patterns, data layer, accessibility (WCAG AA), security (including ISO 27001 controls), and persona fit (driving the app in a browser as each affected user type), verifies every finding adversarially, then reports one deduped ranked list. Use when the user says "review this", "review the branch", "review this PR", "code review", or runs /review. Operates on the current branch by default, or a PR passed as a URL or number.
 argument-hint: "[PR url or number — defaults to the current branch]"
 ---
 
@@ -124,6 +124,45 @@ contract below, and its own brief.
 > and file uploads, CSRF exemptions, auth/session/cookie changes, tokens compared without
 > constant time, new external HTTP calls without timeouts or TLS verification, a new
 > dependency pulled in for something trivial.
+>
+> **ISO/IEC 27001:2022 pass (always).** Then check the diff against the Annex A controls
+> below. Only what this diff introduces or makes worse: an existing gap it doesn't touch
+> is not a finding. Policies, HR and physical controls can't be judged from code — leave
+> them out.
+>
+> | Control | A gap when the diff… |
+> |---|---|
+> | A.5.15, A.8.3 Access control | opens data or an action to more people than need it |
+> | A.5.16, A.5.18 Identity & access rights | adds a way in, or a grant of access, that ignores locked, deactivated or revoked users |
+> | A.8.2 Privileged access | adds an admin, impersonation or bypass path that is wider than its task or leaves no trace |
+> | A.5.17, A.8.5 Authentication | weakens password, token, session, MFA, rate-limit or lockout handling |
+> | A.5.34, A.8.11, A.8.12 Personal data & leakage | sends personal or health data to a log, error tracker, analytics, email, URL, export or API response that doesn't need it |
+> | A.5.33, A.8.10 Retention & deletion | stores personal data that the repo's erasure, anonymisation or retention code doesn't reach, or deletes records that must be kept |
+> | A.8.15 Logging | adds a security-relevant action (login, role change, export, deletion, access to sensitive records) with no audit entry where sibling actions have one, or lets audit entries be edited or lost |
+> | A.8.24 Cryptography | stores sensitive data or secrets unencrypted, uses a weak algorithm, hardcodes a key, or turns off TLS verification |
+> | A.8.9, A.8.20–8.22 Configuration & network | loosens CSP, CORS, HSTS, cookie or debug settings, or exposes a new port, host or service |
+> | A.5.19–5.23 Suppliers & cloud | sends data to a third party that didn't get it before |
+> | A.5.32, A.8.8 Dependencies | adds an unpinned or known-vulnerable dependency or CI action, silences a vulnerability warning, or adds a licence that conflicts with the product's |
+> | A.8.13 Backup | puts data that matters somewhere the repo's backups don't cover |
+> | A.8.25, A.8.28 Secure development & coding | contains anything the hunt above found that fits no other row |
+> | A.8.29, A.8.32 Testing & change | changes auth, access or data-protection code without a test, or weakens a CI gate, scanner or required review |
+> | A.8.31, A.8.33 Environments & test data | puts real customer data in seeds, fixtures or previews, or shares credentials across environments |
+>
+> Use the normal finding format and end the defect sentence with the control, e.g.
+> `(ISO A.8.15)`. Tag findings from the first hunt too when a control fits. A gap with no
+> exploit is Medium. For a gap, "Fails when" is the situation where the control doesn't hold
+> ("a leader exports the list → nobody can later see who did").
+>
+> After the findings — also after `NO FINDINGS` — always add one line covering every control
+> the diff touches, plus any step the code can't settle (a new supplier needs a data
+> processing agreement, a new kind of personal data needs a risk assessment):
+>
+> `ISO 27001: A.8.3 ok · A.8.15 gap · A.5.19 follow-up: <who must do what>`
+>
+> Nothing touched → `ISO 27001: no controls touched`. `ok` means you found the code that
+> meets it, not that you found nothing wrong. Can't tell from the repo → `unclear: <what's
+> missing>`. Every `gap` needs its own finding; if the cap of 6 is too low for that, go over
+> it for the gaps only.
 > NOT yours: general logic bugs, query performance, accessibility.
 
 ### Brief: persona fit
@@ -204,9 +243,16 @@ the full list, the diff, and:
 > and a concrete cost to that persona's task — and the persona genuinely reaches that
 > screen. Findings the browser pass observed directly are CONFIRMED unless the cited
 > element isn't in the diff. Taste ("feels cluttered") is REJECTED.
+> An ISO 27001 finding needs no exploit. It is CONFIRMED if the diff introduces or worsens
+> the gap, the control named is the right one, and nothing in the repo already meets it
+> (grep for the audit log, the encryption, the erasure job). "The standard requires it"
+> without a line in the diff is REJECTED, and so is a gap that was there before the diff.
 > Return each finding verbatim with its verdict and one line of reasoning.
+> Check the `ISO 27001:` line the same way and return it corrected: open the code behind
+> each `ok`, and change any you can't back up to `unclear`.
 
 Drop everything REJECTED. Do not argue with the verifier and do not resurrect findings.
+When an ISO finding is rejected, its control stops being a `gap` in the ISO line too.
 
 ## Step 5 — Report
 
@@ -221,10 +267,16 @@ the count you dropped.
   - Fails when: <input/state → wrong outcome>
   - Fix: <one line>
 
+**ISO 27001:** A.8.3 ok · A.8.15 gap · A.5.19 follow-up: <who must do what>
+
 _Skipped: accessibility (no frontend in diff). Persona fit: browser pass on 3 personas (server booted and stopped)._
 ```
 
-If nothing survives verification, say exactly that in one line. A clean review is a
-result, not a failure — never pad it with nits to look thorough.
+The ISO line is always there and doesn't count toward the 8. If a gap's finding fell
+outside the cap, keep the `gap` and add its `file:line`. It covers this diff only — never
+write that the code, or the company, is compliant.
+
+If nothing survives verification, say exactly that in one line, plus the ISO line. A clean
+review is a result, not a failure — never pad it with nits to look thorough.
 
 Report in chat. Only post to the PR if the user asks.
