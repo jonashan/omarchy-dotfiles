@@ -1,5 +1,5 @@
 #!/bin/bash
-# Patches Omarchy's Hyprland Lua config with custom input settings.
+# Patches Omarchy's Hyprland Lua config: global workspaces, input, keybinds.
 #
 # Omarchy 4 (Quattro) configures Hyprland in Lua, not .conf. The user files in
 # ~/.config/hypr/ are loaded *after* Omarchy's defaults, so a later hl.config()
@@ -8,6 +8,7 @@
 # freely without breaking us.
 set -euo pipefail
 
+HYPRLAND_LUA="$HOME/.config/hypr/hyprland.lua"
 INPUT_LUA="$HOME/.config/hypr/input.lua"
 BINDINGS_LUA="$HOME/.config/hypr/bindings.lua"
 
@@ -21,6 +22,68 @@ apply_block() {
   sed -i "/^${BEGIN_MARKER}$/,/^${END_MARKER}$/d" "$file"
   printf '\n%s\n%s\n%s\n' "$BEGIN_MARKER" "$block" "$END_MARKER" >>"$file"
 }
+
+# Like apply_block, but inserts the block just above the first line matching
+# $anchor (for code that must run before Omarchy's defaults load).
+insert_block_before() {
+  local file="$1" anchor="$2" block="$3"
+  sed -i "/^${BEGIN_MARKER}$/,/^${END_MARKER}$/d" "$file"
+  BLOCK="$BEGIN_MARKER"$'\n'"$block"$'\n'"$END_MARKER" ANCHOR="$anchor" \
+    awk 'index($0, ENVIRON["ANCHOR"]) == 1 && !done { print ENVIRON["BLOCK"]; print ""; done = 1 } { print }' \
+    "$file" >"$file.tmp" && mv "$file.tmp" "$file"
+}
+
+# --- hyprland.lua: global workspace numbers (pre-Quattro behavior) ---
+# Omarchy gives each monitor its own workspaces 1-10 (blocks 1-10, 11-20, ...).
+# This mutes that module's event hooks (so it never renumbers workspaces) and
+# makes Super+N / Super+Shift+N / bar clicks use global numbers again. Must load
+# before require("default.hypr.omarchy"). Relies on Omarchy internals
+# (default.hypr.monitor-workspaces, o.workspaces); recheck after omarchy update.
+if [[ -f "$HYPRLAND_LUA" ]]; then
+  insert_block_before "$HYPRLAND_LUA" 'require("default.hypr.omarchy")' 'require("default.hypr.helpers")
+do
+  -- Keep the module for identities() (monitor-settings uses it), hooks muted.
+  local on = hl.on
+  hl.on = function() end
+  local M = require("default.hypr.monitor-workspaces")
+  hl.on = on
+
+  local function action(fn, expression)
+    o.bind_expressions[fn] = expression
+    return fn
+  end
+
+  -- monitor_name (passed by the bar) is ignored: numbers are global.
+  function M.focus(slot)
+    return action(function()
+      hl.dispatch(hl.dsp.focus({ workspace = tostring(slot) }))
+    end, "o.workspaces.focus(" .. slot .. ")")
+  end
+
+  function M.move_window(slot, follow)
+    return action(function()
+      hl.dispatch(hl.dsp.window.move({ workspace = tostring(slot), follow = follow ~= false }))
+    end, "o.workspaces.move_window(" .. slot .. (follow == false and ", false" or "") .. ")")
+  end
+
+  function M.move_to_monitor(direction)
+    return action(function()
+      local target = hl.get_monitor(direction)
+      if target then
+        hl.dispatch(hl.dsp.workspace.move({ monitor = target.name }))
+      end
+    end, "o.workspaces.move_to_monitor(" .. string.format("%q", direction) .. ")")
+  end
+end'
+  # The bar reads monitor->block from this file; empty means "block of the
+  # shown workspace", i.e. 1-10 everywhere. Nothing rewrites it once hooks are muted.
+  state="${XDG_STATE_HOME:-$HOME/.local/state}/omarchy/monitors/workspaces"
+  mkdir -p "$(dirname "$state")"
+  : >"$state"
+  echo "Set global workspace numbers in hyprland.lua"
+else
+  echo "WARNING: $HYPRLAND_LUA not found"
+fi
 
 # --- input.lua: no mouse acceleration (kb_layout is set per-machine, not here) ---
 if [[ -f "$INPUT_LUA" ]]; then

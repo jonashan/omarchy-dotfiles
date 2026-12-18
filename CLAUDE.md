@@ -18,7 +18,7 @@ bash install/setup.sh               # Run every installer in install/
 bash config/setup.sh                # Apply every config in config/
 bash install/webapps/setup.sh       # Install/remove web apps
 bash install/dev-services/setup.sh  # Run Postgres + Redis dev containers (docker)
-bash config/hypr/setup.sh           # Hyprland: keyboard layouts, mouse accel
+bash config/hypr/setup.sh           # Hyprland: global workspaces, mouse accel, keybinds
 bash config/shell/setup.sh          # Omarchy shell: lock screen after 1 min idle
 bash config/aliases/setup.sh        # Symlink aliases.sh to ~/.bash_aliases + source it
 bash config/claude/setup.sh         # Symlink Claude Code-specific config into ~/.claude
@@ -47,6 +47,7 @@ There is no build, lint, or test step — these are bash scripts run directly on
 
 ## Hardcoded specifics to know
 
+- Workspaces use global numbers (Super+N = workspace N on any monitor), undoing Omarchy's per-monitor 1-10 blocks. The managed block in `hyprland.lua` sits *above* `require("default.hypr.omarchy")` (via `insert_block_before`) and mutes `default.hypr.monitor-workspaces`' event hooks; it leans on Omarchy internals, so recheck it after `omarchy update`.
 - Keyboard layouts are set per-machine, not managed here; switch bind is Super+Alt+. ; mouse accel disabled (`config/hypr/setup.sh`).
 - Web apps installed: Google Calendar, Gmail, Linear, Messenger, TeamEffect V1/V2 repos.
 - Web apps removed: Basecamp, HEY, WhatsApp, Zoom. `omarchy-refresh-applications` restores them, so re-run the script after a refresh.
