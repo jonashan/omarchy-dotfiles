@@ -22,17 +22,10 @@
     "command": "bash ~/.claude/statusline-command.sh"
   },
   "enabledPlugins": {
-    "ponytail@ponytail": true,
     "factory@ai-factory": true,
     "cwd-export@omarchy-dotfiles": true
   },
   "extraKnownMarketplaces": {
-    "ponytail": {
-      "source": {
-        "source": "github",
-        "repo": "DietrichGebert/ponytail"
-      }
-    },
     "ai-factory": {
       "source": {
         "source": "git",
