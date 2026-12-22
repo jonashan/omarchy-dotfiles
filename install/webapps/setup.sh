@@ -16,6 +16,7 @@ REMOVE_APPS=("Basecamp" "HEY" "WhatsApp" "Zoom")
 INSTALL_APPS=(
   "Google Calendar|https://calendar.google.com"
   "Gmail|https://mail.google.com"
+  "Google Drive|https://drive.google.com"
   "Linear|https://linear.app"
   "Messenger|https://www.messenger.com"
   "TeamEffect V1 - Repo|https://github.com/teameffect/teameffect"

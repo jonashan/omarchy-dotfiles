@@ -105,6 +105,8 @@ hl.unbind("SUPER + SHIFT + E")
 o.bind("SUPER + SHIFT + E", "Email", { webapp = "https://mail.google.com" })
 hl.unbind("SUPER + SHIFT + C")
 o.bind("SUPER + SHIFT + C", "Calendar", { webapp = "https://calendar.google.com" })
+hl.unbind("SUPER + SHIFT + G")
+o.bind("SUPER + SHIFT + G", "Google Drive", { webapp = "https://drive.google.com" })
 o.bind("SUPER + CTRL + J", "Todos", "omarchy-shell shell toggle io.github.jonashan.bujo")
 o.bind("SUPER + CTRL + ALT + J", "Capture a todo", "bujo add-interactive")
 o.bind("SUPER + CTRL + SHIFT + J", "Jot a note", "bujo note-interactive")
@@ -125,7 +127,7 @@ o.bind("SUPER + RETURN", "Terminal", function()
     hl.exec_cmd("omarchy-launch-terminal")
   end
 end)'
-  echo "Added keybinds: language switch, Linear, Gmail (Super+Shift+E), Google Calendar (Super+Shift+C), Bujo (Super+Ctrl+J, +Alt todo, +Shift note, +Shift+O the note in Obsidian), Super+Enter (T3 Code / Claude Desktop cwd)"
+  echo "Added keybinds: language switch, Linear, Gmail (Super+Shift+E), Google Calendar (Super+Shift+C), Google Drive (Super+Shift+G), Bujo (Super+Ctrl+J, +Alt todo, +Shift note, +Shift+O the note in Obsidian), Super+Enter (T3 Code / Claude Desktop cwd)"
 else
   echo "WARNING: $BINDINGS_LUA not found"
 fi
